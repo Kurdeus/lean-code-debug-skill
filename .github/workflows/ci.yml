@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck
+        run: shellcheck skill/lean-code-debug/scripts/*.sh tests/*.sh scripts/*.sh
+
+      - name: Run tests
+        run: bash tests/run_tests.sh
+
+      - name: Package skill
+        run: bash scripts/package.sh

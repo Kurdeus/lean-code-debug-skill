@@ -1,0 +1,6 @@
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+# Build output is committed on purpose in dist/ so users can download it.
