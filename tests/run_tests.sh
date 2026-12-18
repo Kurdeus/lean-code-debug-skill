@@ -4,7 +4,7 @@
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-EXPLORE="$HERE/../skill/lean-code-debug/scripts/explore.sh"
+EXPLORE="$HERE/../skill/lean-code-debug-skill/scripts/explore.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
