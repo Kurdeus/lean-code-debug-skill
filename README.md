@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="lean-code-debug: search first, read less, debug faster" width="100%">
+<img src="assets/banner.svg" alt="lean-code-debug-skill: search first, read less, debug faster" width="100%">
 
 <br>
 
-[![CI](https://github.com/Kurdeus/lean-code-debug/actions/workflows/ci.yml/badge.svg)](https://github.com/Kurdeus/lean-code-debug/actions/workflows/ci.yml)
+[![CI](https://github.com/Kurdeus/lean-code-debug-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/Kurdeus/lean-code-debug-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Skill](https://img.shields.io/badge/Claude-Skill-8A63D2.svg)](#install)
-[![Shell](https://img.shields.io/badge/scripts-bash-4EAA25.svg)](skill/lean-code-debug/scripts)
+[![Shell](https://img.shields.io/badge/scripts-bash-4EAA25.svg)](skill/lean-code-debug-skill/scripts)
 
 **A Claude skill that finds bugs the way a developer does: search, then follow the imports.<br>It never reads your whole codebase.**
 
@@ -23,7 +23,7 @@ When you upload a zipped project to a chat and say "find the bug", the model may
 
 Tools such as Claude Code do not work that way. They look at the structure, search for the error text or the feature name, open only the matching lines, and follow imports from there.
 
-**lean-code-debug teaches the chat the same habit.**
+**lean-code-debug-skill teaches the chat the same habit.**
 
 | | Without the skill | With the skill |
 |---|---|---|
@@ -38,7 +38,7 @@ Tools such as Claude Code do not work that way. They look at the structure, sear
 
 ### Claude.ai (web, desktop, mobile)
 
-1. Download [`dist/lean-code-debug.skill`](dist/lean-code-debug.skill).
+1. Download [`dist/lean-code-debug.skill`](dist/lean-code-debug-skill.skill).
 2. Open **Settings → Capabilities → Skills** and upload the file. Menu names can vary a little between versions, and Skills may require code execution to be enabled.
 3. Start a chat, attach your project archive, and describe the problem (see [Usage](#usage)).
 
@@ -49,19 +49,19 @@ Copy the skill folder into your personal or project skills directory:
 ```bash
 # personal (all projects)
 mkdir -p ~/.claude/skills
-cp -r skill/lean-code-debug ~/.claude/skills/
+cp -r skill/lean-code-debug-skill ~/.claude/skills/
 
 # or only for one project
 mkdir -p .claude/skills
-cp -r skill/lean-code-debug .claude/skills/
+cp -r skill/lean-code-debug-skill .claude/skills/
 ```
 
 ### Build the package yourself
 
 ```bash
-git clone https://github.com/Kurdeus/lean-code-debug.git
-cd lean-code-debug
-bash scripts/package.sh        # creates dist/lean-code-debug.skill
+git clone https://github.com/Kurdeus/lean-code-debug-skill.git
+cd lean-code-debug-skill
+bash scripts/package.sh        # creates dist/lean-code-debug-skill.skill
 ```
 
 ## Usage
@@ -69,7 +69,7 @@ bash scripts/package.sh        # creates dist/lean-code-debug.skill
 Attach your project and say what is wrong. Mention the skill by name if it does not trigger on its own.
 
 ```text
-Use lean-code-debug. The attached zip crashes with:
+Use lean-code-debug-skill. The attached zip crashes with:
 TypeError: Cannot read properties of undefined (reading 'id') at UserCard.jsx:58
 Find the cause.
 ```
@@ -109,15 +109,15 @@ More ready-to-paste prompts are in [`examples/prompts.md`](examples/prompts.md).
 ### What is in this repository
 
 ```text
-lean-code-debug/
-├── skill/lean-code-debug/
+lean-code-debug-skill/
+├── skill/lean-code-debug-skill/
 │   ├── SKILL.md              # the instructions Claude follows
 │   └── scripts/
 │       ├── explore.sh        # unpack + clean + overview (no file contents)
 │       └── fetch_repo.sh     # download a GitHub repo, then explore it
 ├── tests/run_tests.sh        # self-contained tests (no network)
-├── scripts/package.sh        # builds dist/lean-code-debug.skill
-├── dist/lean-code-debug.skill
+├── scripts/package.sh        # builds dist/lean-code-debug-skill.skill
+├── dist/lean-code-debug-skill.skill
 ├── examples/prompts.md
 └── .github/                  # CI and issue template
 ```
@@ -144,8 +144,8 @@ Both scripts print **structure only**: names, counts, and sizes. They never prin
 ### Run the scripts by hand
 
 ```bash
-bash skill/lean-code-debug/scripts/explore.sh my-project.zip
-bash skill/lean-code-debug/scripts/fetch_repo.sh octocat/Hello-World
+bash skill/lean-code-debug-skill/scripts/explore.sh my-project.zip
+bash skill/lean-code-debug-skill/scripts/fetch_repo.sh octocat/Hello-World
 ```
 
 ## FAQ
@@ -154,7 +154,7 @@ bash skill/lean-code-debug/scripts/fetch_repo.sh octocat/Hello-World
 It removes the biggest avoidable cost, which is reading files that have nothing to do with the problem. Exact savings depend on your project and on how precise your request is. The skill itself adds a small fixed cost, so `SKILL.md` is kept short.
 
 **It did not trigger. What now?**
-Mention it in your message: "Use lean-code-debug". Skills are matched from their description and the model may occasionally skip one.
+Mention it in your message: "Use lean-code-debug-skill". Skills are matched from their description and the model may occasionally skip one.
 
 **I want a full review of everything.**
 Say so. The skill asks once for confirmation because it will use much more of your limit, then follows your choice.
@@ -172,7 +172,7 @@ The scripts target Linux and macOS (and the Linux environment where Claude runs 
 
 ```bash
 bash tests/run_tests.sh
-shellcheck skill/lean-code-debug/scripts/*.sh tests/*.sh scripts/*.sh
+shellcheck skill/lean-code-debug-skill/scripts/*.sh tests/*.sh scripts/*.sh
 bash scripts/package.sh
 ```
 
