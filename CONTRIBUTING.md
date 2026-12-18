@@ -5,8 +5,8 @@ Thanks for helping make this skill better. Small, focused pull requests are the 
 ## Setup
 
 ```bash
-git clone https://github.com/Kurdeus/lean-code-debug-skillg.git
-cd lean-code-debug-skillg
+git clone https://github.com/Kurdeus/lean-code-debug-skill.git
+cd lean-code-debug-skill
 bash tests/run_tests.sh
 ```
 
@@ -20,7 +20,7 @@ You need `bash`, `zip`, `unzip`, and `tar`. Optional: `shellcheck`, `7z`, `unrar
 - Add or update a test in `tests/run_tests.sh` for every behavior change.
 - Run ShellCheck before opening a PR:
   ```bash
-  shellcheck skill/lean-code-debug-skillg/scripts/*.sh tests/*.sh scripts/*.sh
+  shellcheck skill/lean-code-debug-skill/scripts/*.sh tests/*.sh scripts/*.sh
   ```
 - After changing anything under `skill/`, rebuild the package:
   ```bash

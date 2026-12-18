@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: ShellCheck
-        run: shellcheck skill/lean-code-debug/scripts/*.sh tests/*.sh scripts/*.sh
+        run: shellcheck skill/lean-code-debug-skill/scripts/*.sh tests/*.sh scripts/*.sh
 
       - name: Run tests
         run: bash tests/run_tests.sh
