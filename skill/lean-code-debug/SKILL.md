@@ -1,5 +1,5 @@
 ---
-name: lean-code-debug
+name: lean-code-debug-skill
 description: Token-efficient way to investigate a zipped project, uploaded source folder, or GitHub repo when the user reports a bug, error, or wants to understand/change one feature. Use whenever the user uploads a code archive (zip, tar, tar.gz, 7z, rar), shares a GitHub repo, or points to a codebase and wants to find a problem, trace a feature, or review part of the code. Instead of reading all source files, explore the structure, search with grep for the error or feature keyword, open only the matching files and line ranges, and follow imports one level at a time. Trigger even if the user does not mention tokens, limits, or dependencies.
 ---
 
@@ -21,10 +21,10 @@ Reply in the user's language.
 
 ## Step 1: Unpack and map (no file contents)
 
-Locate the scripts folder of this skill. Typical path: `/mnt/skills/user/lean-code-debug/scripts/`. If it is not there:
+Locate the scripts folder of this skill. Typical path: `/mnt/skills/user/lean-code-debug-skill/scripts/`. If it is not there:
 
 ```bash
-find / -type d -path '*lean-code-debug/scripts' 2>/dev/null | head -1
+find / -type d -path '*lean-code-debug-skill/scripts' 2>/dev/null | head -1
 ```
 
 **Archive or folder** (zip, tar, tar.gz, tgz, tar.bz2, tar.xz, 7z, rar, or a directory):
