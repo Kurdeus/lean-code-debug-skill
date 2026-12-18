@@ -19,7 +19,7 @@ if [ ! -e "$SRC" ]; then
   echo "error: not found: $SRC" >&2
   exit 2
 fi
-DEST="${2:-${TMPDIR:-/tmp}/lean-code-debug/project}"
+DEST="${2:-${TMPDIR:-/tmp}/lean-code-debug-skill/project}"
 DEPTH="${LCD_TREE_DEPTH:-3}"
 
 # Directories that are dependencies, build output, caches or VCS data.
