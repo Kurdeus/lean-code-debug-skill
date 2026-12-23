@@ -15,7 +15,7 @@
   <!-- Title -->
   <text x="64" y="132" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="#f8fafc">lean-code-debug</text>
   <text x="64" y="182" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" fill="url(#accent)">Search first. Read less. Debug faster.</text>
-  <text x="64" y="232" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#94a3b8">A Claude skill that finds bugs with grep and import tracing,</text>
+  <text x="64" y="232" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#94a3b8">A Claude skill that finds bugs with rg and import tracing,</text>
   <text x="64" y="258" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#94a3b8">instead of reading your entire codebase.</text>
 
   <!-- Terminal card -->
@@ -27,7 +27,7 @@
     <g font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
       <text x="24" y="62"  fill="#64748b">$ explore.sh app.zip</text>
       <text x="24" y="86"  fill="#94a3b8">  1,284 files  →  96 kept</text>
-      <text x="24" y="118" fill="#64748b">$ grep -rn "Invalid token" src/</text>
+      <text x="24" y="118" fill="#64748b">$ rg -n "Invalid token" src/</text>
       <text x="24" y="142" fill="#38bdf8">  src/auth/login.js:42</text>
       <text x="24" y="174" fill="#64748b">$ sed -n '30,70p' login.js</text>
       <text x="24" y="196" fill="#34d399">  ✓ cause found · 2 files read</text>

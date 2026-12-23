@@ -1,4 +1,3 @@
- 
 <div align="center">
 
 <img src="assets/banner.svg" alt="lean-code-debug-skill: search first, read less, debug faster" width="100%">
@@ -35,6 +34,8 @@ A more efficient approach is to start with the available clues, search for relev
 | Following dependencies | Explore unrelated parts of the project | Trace relevant callers, callees, and data sources |
 | Large or generated files | May consume unnecessary context | Excluded from initial exploration and searches |
 | Vague requests | Start broad investigations | Ask one focused clarification question |
+
+The skill is designed with limited plans, including the Free plan, in mind.
 
 ## Install
 
@@ -201,7 +202,7 @@ Supports:
 
 `7z` and `rar` archives require `7z` or `unrar` to be installed.
 
-The script skips common dependency, build, cache, and version-control directories.
+The script skips common dependency, build, cache, and version-control directories, lists what it skipped, and reports whether `rg` is available.
 
 **Common excluded directories include:**
 
@@ -235,6 +236,7 @@ The script supports these environment variables:
 | Variable | Default | Purpose |
 |---|---|---|
 | `LCD_EXTRA_EXCLUDE` | Empty | Additional directory names to exclude, separated by spaces |
+| `LCD_KEEP` | Empty | Default-excluded directory names to keep, e.g. `build target` |
 | `LCD_TREE_DEPTH` | `3` | Maximum depth of the printed project tree |
 
 Example:
@@ -292,7 +294,7 @@ Skills are selected based on their descriptions, and automatic activation is not
 
 **I want a full review of the entire project.**
 
-You can request one. The skill explains that a full review requires substantially more resources and asks for confirmation before proceeding.
+You can request one. The skill explains once that a full review requires substantially more resources, then follows your choice.
 
 **Will it read my secrets?**
 

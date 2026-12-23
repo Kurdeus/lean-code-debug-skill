@@ -41,7 +41,10 @@ verify() { # verify <label> <dest>
   check "$label: drops node_modules"              bash -c "! find '$dest' -name node_modules | grep -q ."
   check "$label: drops .git"                      bash -c "! find '$dest' -name .git | grep -q ."
   check "$label: drops dist"                      bash -c "! find '$dest' -type d -name dist | grep -q ."
-  check "$label: drops lock file"                 bash -c "! find '$dest' -name package-lock.json | grep -q ."
+  check "$label: reports rg availability"         grep -q '^rg: ' "$out"
+  check "$label: reports skipped node_modules"    grep -q 'node_modules/$' "$out"
+  check "$label: reports skipped dist"            grep -q 'dist/$' "$out"
+  check "$label: keeps lock file"                 bash -c "find '$dest' -name package-lock.json | grep -q ."
   check "$label: drops png"                       bash -c "! find '$dest' -name logo.png | grep -q ."
   check "$label: never prints file contents"      bash -c "! grep -q 'Invalid token' '$out'"
   check "$label: never prints secrets"            bash -c "! grep -q 'super-secret-value' '$out'"
@@ -69,6 +72,15 @@ bash "$EXPLORE" "$WORK/file.txt" "$WORK/d-y" >/dev/null 2>&1
 check "unsupported format exits non-zero" test $? -ne 0
 bash "$EXPLORE" >/dev/null 2>&1
 check "no arguments exits non-zero"       test $? -ne 0
+
+# ---------- unsafe destination ----------
+bash "$EXPLORE" "$WORK/app.zip" "$WORK" >/dev/null 2>&1
+check "destination containing the source is refused" test $? -ne 0
+check "source survives a refused destination"        test -f "$WORK/app.zip"
+
+# ---------- keep a default exclude ----------
+LCD_KEEP="dist" bash "$EXPLORE" "$WORK/app.zip" "$WORK/d-keep" >/dev/null 2>&1
+check "LCD_KEEP restores a default exclude" bash -c "find '$WORK/d-keep' -name bundle.js | grep -q ."
 
 # ---------- extra exclude ----------
 echo "[env]"

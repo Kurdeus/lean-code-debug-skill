@@ -7,6 +7,7 @@
 # Usage:   explore.sh <archive|directory> [dest_dir]
 # Formats: .zip  .tar  .tar.gz/.tgz  .tar.bz2  .tar.xz  .7z  .rar  or a directory
 # Env:     LCD_EXTRA_EXCLUDE="dirname1 dirname2"   extra directory names to skip
+#          LCD_KEEP="build target"                  default excludes to keep
 #          LCD_TREE_DEPTH=3                        depth of the printed tree
 set -u
 
@@ -29,6 +30,12 @@ DIRS=(node_modules .git .svn .hg venv .venv __pycache__ .pytest_cache .mypy_cach
 # shellcheck disable=SC2206
 [ -n "${LCD_EXTRA_EXCLUDE:-}" ] && DIRS+=(${LCD_EXTRA_EXCLUDE})
 
+KEPT=()
+for d in "${DIRS[@]}"; do
+  case " ${LCD_KEEP:-} " in *" $d "*) ;; *) KEPT+=("$d") ;; esac
+done
+DIRS=("${KEPT[@]}")
+
 TAR_EX=(); ZIP_EX=()
 for d in "${DIRS[@]}"; do
   TAR_EX+=("--exclude=$d")
@@ -37,24 +44,46 @@ done
 TAR_EX+=("--exclude=.DS_Store")
 ZIP_EX+=("*.DS_Store")
 
+# DEST is wiped below: refuse anything that holds the source or the current dir.
+mkdir -p "$DEST" || exit 1
+DEST="$(cd "$DEST" && pwd -P)"
+if [ -d "$SRC" ]; then SRC_DIR="$(cd "$SRC" && pwd -P)"; else SRC_DIR="$(cd "$(dirname "$SRC")" && pwd -P)"; fi
+for keep in "$SRC_DIR" "$(pwd -P)" "${HOME:-/}"; do
+  case "$keep/" in
+    "${DEST%/}/"*) echo "error: unsafe destination, would delete: $keep" >&2; exit 2 ;;
+  esac
+done
 rm -rf "$DEST"
 mkdir -p "$DEST"
+
+# Reads file paths, prints each excluded directory found in them.
+skipped_dirs() {
+  awk -v names="${DIRS[*]}" '
+    BEGIN { n = split(names, a, " "); for (i = 1; i <= n; i++) ex[a[i]] = 1 }
+    { sub(/^\.\//, ""); m = split($0, p, "/"); path = ""
+      for (i = 1; i < m; i++) { path = path p[i] "/"; if (p[i] in ex) { print path; break } } }
+  ' | sort -u
+}
+SKIPPED=""
 
 extract_failed() { echo "error: could not extract $SRC ($1)" >&2; exit 1; }
 
 if [ -d "$SRC" ]; then
   command -v tar >/dev/null 2>&1 || extract_failed "tar is required to copy a directory"
+  SKIPPED="$(cd "$SRC" && find . -type d | sed 's#$#/#' | skipped_dirs)"
   tar -C "$SRC" -cf - "${TAR_EX[@]}" . | tar -C "$DEST" -xf - || extract_failed "copy failed"
 else
   case "$SRC" in
     *.zip|*.ZIP)
       command -v unzip >/dev/null 2>&1 || extract_failed "unzip not installed"
+      SKIPPED="$(unzip -Z1 "$SRC" 2>/dev/null | skipped_dirs)"
       unzip -q -o "$SRC" -d "$DEST" -x "${ZIP_EX[@]}" >/dev/null 2>&1
       rc=$?
       # unzip returns 1 for warnings (still extracted); >1 is a real failure
       [ "$rc" -le 1 ] || extract_failed "unzip exit code $rc"
       ;;
     *.tar|*.tar.gz|*.tgz|*.tar.bz2|*.tbz2|*.tar.xz|*.txz)
+      SKIPPED="$(tar -tf "$SRC" 2>/dev/null | skipped_dirs)"
       tar -xf "$SRC" -C "$DEST" "${TAR_EX[@]}" || extract_failed "tar failed"
       ;;
     *.7z)
@@ -75,16 +104,16 @@ else
 fi
 
 # Second pass: drop excluded directories (needed for 7z/rar, harmless otherwise)
+case "$SRC" in
+  *.7z|*.rar) [ -d "$SRC" ] || SKIPPED="$(cd "$DEST" && find . -type d | sed 's#$#/#' | skipped_dirs)" ;;
+esac
 for d in "${DIRS[@]}"; do
   find "$DEST" -type d -name "$d" -prune -exec rm -rf {} + 2>/dev/null
 done
 
-# Drop lock files, minified/map/log files and binaries. SVG is KEPT on purpose
-# (it is text and can be part of the app), but is flagged when large.
+# Drop minified/map/log files and binaries. Lock files are KEPT (needed for
+# dependency work). SVG is KEPT too (text, may be part of the app).
 find "$DEST" -type f \( \
-  -name 'package-lock.json' -o -name 'yarn.lock' -o -name 'pnpm-lock.yaml' -o \
-  -name 'poetry.lock' -o -name 'Podfile.lock' -o -name 'composer.lock' -o \
-  -name 'Cargo.lock' -o -name 'Gemfile.lock' -o -name 'bun.lockb' -o \
   -name '*.min.js' -o -name '*.min.css' -o -name '*.map' -o -name '*.log' -o -name '*.pyc' -o \
   -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.gif' -o -iname '*.webp' -o \
   -iname '*.ico' -o -iname '*.bmp' -o -iname '*.mp4' -o -iname '*.mov' -o -iname '*.avi' -o \
@@ -103,6 +132,15 @@ fi
 
 echo "ROOT: $ROOT"
 echo "TOTAL FILES KEPT: $(find "$ROOT" -type f | wc -l | tr -d ' ')"
+echo
+if command -v rg >/dev/null 2>&1; then echo "rg: available"; else echo "rg: not found (use grep -rn)"; fi
+if [ -n "$SKIPPED" ]; then
+  echo
+  echo "== Skipped directories (max 15; restore with LCD_KEEP=\"name\") =="
+  printf '%s\n' "$SKIPPED" | head -15
+  total="$(printf '%s\n' "$SKIPPED" | wc -l | tr -d ' ')"
+  [ "$total" -gt 15 ] && echo "... and $((total - 15)) more"
+fi
 echo
 echo "== Files by extension (top 10) =="
 find "$ROOT" -type f | sed -n 's/.*\.\([A-Za-z0-9]\{1,8\}\)$/\1/p' | sort | uniq -c | sort -rn | head -10

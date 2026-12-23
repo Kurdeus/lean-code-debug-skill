@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-23
+
+### Changed
+- `SKILL.md`: `rg`-first workflow with optional AST/LSP escalation.
+- `explore.sh` now keeps dependency lock files.
+- `explore.sh` reports `rg` availability and skipped directories; new `LCD_KEEP` variable.
+- `SKILL.md`: lock files are left out of ordinary searches; removed the plan and percentage notes.
+- `SKILL.md`: removed the blank line before the frontmatter.
+- `README.md` updated; added `examples/prompts.md`.
+
+### Fixed
+- Scripts failed to run because of CRLF line endings; `.gitattributes` now enforces LF.
+- `explore.sh` refuses a destination that would delete the source, the current or the home directory.
+- `fetch_repo.sh` uses the same temp folder as `explore.sh`.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

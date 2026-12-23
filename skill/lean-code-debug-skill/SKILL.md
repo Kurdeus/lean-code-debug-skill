@@ -1,4 +1,3 @@
-
 ---
 name: lean-code-debug-skill
 description: Token-efficient investigation of uploaded code archives, source folders, and GitHub repositories. Use whenever the user reports a bug, error, or wants to understand, modify, or implement a feature, upgrade a dependency, or review part of a codebase. Prioritize targeted ripgrep searches and incremental dependency tracing instead of reading entire projects.
@@ -6,8 +5,8 @@ description: Token-efficient investigation of uploaded code archives, source fol
 
 # Lean Code Debug
 
-investigate code the way an experienced developer does, using efficient search, structural analysis, and dependency tracing instead of reading the entire codebase. Minimize unnecessary file access, processing, and AI context consumption. Many users are on limited plans, so every file you read costs them. (This skill is designed to maximize efficiency and effectiveness when used with the Free plan.)
-The primary design target is for rg-based investigation to handle approximately 90–95% of tasks. This is a design objective, not a measured benchmark result. AST and LSP should only be activated when targeted text search and manual inspection cannot provide sufficient reliable information.
+investigate code the way an experienced developer does, using efficient search, structural analysis, and dependency tracing instead of reading the entire codebase. Minimize unnecessary file access, processing, and AI context consumption. Many users are on limited plans, so every file you read costs them.
+AST and LSP should only be activated when targeted text search and manual inspection cannot provide sufficient reliable information.
 
 
 Reply in the user's language.
@@ -53,6 +52,8 @@ bash <scripts>/fetch_repo.sh owner/repo [branch]
 
 Use the resulting project ROOT for all subsequent commands.
 
+The overview says whether `rg` is available; if not, use `grep -rn`. It also lists skipped directories. If one of them holds real source code, run again with `LCD_KEEP="build"` (space-separated names).
+
 If a script is unavailable or fails, extract or inspect the project manually while excluding dependencies, build output, and unnecessary generated files.
 
 Do not read configuration files yet. Read only the relevant package manifest if the technology stack is unclear.
@@ -75,6 +76,12 @@ rg -l "downloadBook" ROOT
 ```
 
 Exclude sensitive files, dependencies, generated files, and irrelevant directories.
+
+Leave lock files out of ordinary searches. Read them only for dependency work (versions, upgrades, conflicts):
+
+```bash
+rg -n "downloadBook" ROOT -g '!*.lock' -g '!*-lock.*' -g '!bun.lockb'
+```
 
 If the task has no useful starting point and is too vague to investigate, ask ONE short question instead of searching broadly.
 

@@ -24,7 +24,7 @@ if [ -z "$OWNER" ] || [ -z "$REPO" ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TMP="${TMPDIR:-/tmp}/lean-code-debug"
+TMP="${TMPDIR:-/tmp}/lean-code-debug-skill"
 mkdir -p "$TMP"
 ARCHIVE="$TMP/${OWNER}__${REPO}.zip"
 
