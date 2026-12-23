@@ -1,87 +1,122 @@
+
 ---
 name: lean-code-debug-skill
-description: Token-efficient way to investigate a zipped project, uploaded source folder, or GitHub repo when the user reports a bug, error, or wants to understand/change one feature. Use whenever the user uploads a code archive (zip, tar, tar.gz, 7z, rar), shares a GitHub repo, or points to a codebase and wants to find a problem, trace a feature, or review part of the code. Instead of reading all source files, explore the structure, search with grep for the error or feature keyword, open only the matching files and line ranges, and follow imports one level at a time. Trigger even if the user does not mention tokens, limits, or dependencies.
+description: Token-efficient investigation of uploaded code archives, source folders, and GitHub repositories. Use whenever the user reports a bug, error, or wants to understand, modify, or implement a feature, upgrade a dependency, or review part of a codebase. Prioritize targeted ripgrep searches and incremental dependency tracing instead of reading entire projects.
 ---
 
 # Lean Code Debug
 
-Goal: find the problem the way a developer does, with search and import tracing, NOT by reading the whole codebase. Many users are on limited plans, so every file you read costs them.
+investigate code the way an experienced developer does, using efficient search, structural analysis, and dependency tracing instead of reading the entire codebase. Minimize unnecessary file access, processing, and AI context consumption. Many users are on limited plans, so every file you read costs them. (This skill is designed to maximize efficiency and effectiveness when used with the Free plan.)
+The primary design target is for rg-based investigation to handle approximately 90–95% of tasks. This is a design objective, not a measured benchmark result. AST and LSP should only be activated when targeted text search and manual inspection cannot provide sufficient reliable information.
+
 
 Reply in the user's language.
 
-## Hard rules
+## Hard Rules
 
-1. Never read a whole project. No `cat *`, no `find -exec cat`, no bulk `view`.
-2. Never open a file before a search or the import chain points to it.
-3. Read only the needed range: `sed -n 'START,ENDp' file`, `grep -n -C 8 'pattern' file`, or `head -n 60 file`. Read a whole file only if it is under about 150 lines AND directly implicated.
-4. Never print `.env` files, keys, or credentials. You may say they exist, nothing more.
-5. Cap search output: always pipe through `cut -c1-220 | head -30` so minified or very long lines cannot flood the context.
-6. At most 2 search rounds without a lead. Then ask the user (see Step 2).
-7. Exception: if the user explicitly asks you to read everything or do a full review, confirm once that it will use much more of their limit, then follow their choice.
+1. Never read an entire project or bulk-display source files.
+2. Never open a file without a search result, stack trace, or dependency chain pointing to it.
+3. Read only relevant line ranges. Use `sed -n`, `rg -C`, or `head`. Read an entire file only if it is under approximately 150 lines and directly relevant.
+4. Never print `.env` files, credentials, keys, certificates, or private configuration values. You may report their existence.
+5. Limit command output to prevent large or minified files from flooding the context.
+6. Perform at most two broad search rounds without finding a lead. Then ask the user for one specific detail.
+7. If the user requests a full review, explain the additional resource cost once and follow their choice.
+8. Never run full-project AST parsing, LSP indexing, or dependency graph generation by default.
+9. Use `rg` as the primary search tool and `grep` only as a fallback.
+10. Do not activate AST or LSP unless targeted search and file inspection cannot answer a specific question.
+11. Never send entire AST trees, LSP workspace results, or large dependency graphs into the AI context.
+12. Do not run multiple tools to confirm something already established by a cheaper method.
 
-## Step 1: Unpack and map (no file contents)
+## Step 1: Unpack and Map
 
-Locate the scripts folder of this skill. Typical path: `/mnt/skills/user/lean-code-debug-skill/scripts/`. If it is not there:
+Locate the skill scripts directory. Typical path:
+
+`/mnt/skills/user/lean-code-debug-skill/scripts/`
+
+If unavailable, locate it:
 
 ```bash
 find / -type d -path '*lean-code-debug-skill/scripts' 2>/dev/null | head -1
 ```
 
-**Archive or folder** (zip, tar, tar.gz, tgz, tar.bz2, tar.xz, 7z, rar, or a directory):
+For an uploaded archive or source directory:
 
 ```bash
-bash <scripts>/explore.sh /mnt/user-data/uploads/<file> 
+bash <scripts>/explore.sh /mnt/user-data/uploads/<file>
 ```
 
-**GitHub repo** (uses a plain archive download, no git history):
+For a GitHub repository:
 
 ```bash
 bash <scripts>/fetch_repo.sh owner/repo [branch]
 ```
 
-Both print: file counts by type, a depth-3 tree, config and entry file names, large files, and the project ROOT path. They remove dependency folders, build output, lock files, and binaries. Use ROOT in all later commands.
+Use the resulting project ROOT for all subsequent commands.
 
-If a script is unavailable or fails, do it manually: extract while skipping `node_modules`, `.git`, `venv`, `build`, `dist`, `.next`, `Pods`, `.gradle`, `target`, lock files, images, and binaries, then `find` to view the structure. For a GitHub repo you can also fetch single files by URL instead of the whole repo.
+If a script is unavailable or fails, extract or inspect the project manually while excluding dependencies, build output, and unnecessary generated files.
 
-Do not read config files yet. Read only `package.json` (or the equivalent) if the stack is unclear.
+Do not read configuration files yet. Read only the relevant package manifest if the technology stack is unclear.
 
-## Step 2: Pick a starting point
+## Step 2: Find the Starting Point
 
-Use, in order of preference:
+Use the first available clue:
 
-1. **Stack trace**: take the file path and line number, open just that range.
-2. **Error message text**: `grep -rn "exact message" ROOT | cut -c1-220 | head -30`
-3. **Feature or screen name** (login, checkout, ...): look at file names first (`find ROOT -iname '*login*'`), then content.
-4. **Function, variable, route, or endpoint** the user named: `grep -rn "name" ROOT | cut -c1-220 | head -30`
+1. Stack trace: inspect the referenced file and line range.
+2. Error message: search the exact error using `rg`.
+3. Feature or screen name: locate matching files, then search their contents.
+4. Function, variable, route, or endpoint: search its name.
 
-When matches may be many, use `grep -rln` (file names only) first.
+Examples:
 
-If the user gave none of these and the problem is vague, ask ONE short question: the exact error text, the screen or feature name, or the file where it happens. Do not read broadly to compensate.
+```bash
+rg -n -C 3 "download_book" ROOT
+rg -n "downloadBook" ROOT -g '*.kt'
+rg -l "downloadBook" ROOT
+```
 
-## Step 3: Read narrowly, trace dependencies
+Exclude sensitive files, dependencies, generated files, and irrelevant directories.
 
-1. From the matches pick the 1 to 3 most likely files. Read only the relevant function or range (about 20 to 60 lines).
-2. To follow the cause, look at that range's imports and calls, then find the definition: `grep -rnE "(function|def|class|const) name" ROOT | head`. Read only that definition.
-3. Go one level at a time: caller, then callee, then data source. Stop when you find the cause. Do not map the whole import graph.
-4. To see who uses something: `grep -rn "importedName" ROOT | cut -c1-220 | head -20`.
-5. Check config only when evidence points to it (env variable name, route setup, dependency version). Grep for that single key.
-6. Large files and SVG: never read in full. Use `head -c 600` or grep.
+If the task has no useful starting point and is too vague to investigate, ask ONE short question instead of searching broadly.
+
+## Step 3: Investigate Incrementally
+
+Use `rg` and targeted file inspection as the default workflow:
+
+1. Locate the target definition and relevant references.
+2. Inspect only matching lines and necessary surrounding context.
+3. Identify direct callers, callees, imports, and data sources.
+4. Search for the next relevant symbol only when needed.
+5. Follow dependencies one level at a time.
+6. Stop when the cause or required implementation scope is established.
+
+Do not automatically inspect every import or generate a complete dependency graph. A text match or import alone does not prove a runtime dependency; verify its context.
+
+### Optional AST / LSP Escalation
+
+Use these tools only when a specific question cannot be reliably answered through `rg` and targeted inspection.
+
+- **AST:** For ambiguous declarations, function signatures, structural relationships, or accurate source ranges.
+- **LSP:** For semantic references, actual implementations, ambiguous symbols, dependency injection, or call hierarchy when supported.
+
+Before using either tool, establish what remains unknown and why a cheaper method is insufficient.
+
+Use only the required files and operations. Never initialize a language server, install dependencies, download tools, or build large indexes without necessity.
+
+Do not use AST and LSP together unless each provides distinct, necessary information. If unavailable or disproportionately expensive, use the best available alternative and acknowledge uncertainty.
 
 ## Step 4: Answer
 
-- State the cause, the file and line number, and the fix as a minimal patch, not a rewrite.
-- List in one line which files you actually read, so the user sees the scope stayed small.
-- If the cause is not found after tracing, say what you checked and ask for ONE specific extra detail (exact error, steps to reproduce, suspected file). Do not fall back to reading everything.
-- If the fix touches many files or the user wants a full review, say it will use more of their limit and ask before widening the scope.
+- Explain the identified cause and provide the relevant file and line numbers.
+- Prefer minimal patches over unnecessary rewrites.
+- List the files actually inspected.
+- Distinguish confirmed dependencies from inferred relationships.
+- Briefly explain any AST/LSP usage.
+- If the cause remains unknown, state what was checked and ask for ONE specific additional detail.
 
-## Quick reference
+## Core Principle
 
-| Need | Command |
-|---|---|
-| Files containing text | `grep -rln "text" ROOT \| head -20` |
-| Matches with line numbers | `grep -rn "text" ROOT \| cut -c1-220 \| head -30` |
-| Context around a match | `grep -n -C 8 "text" file` |
-| Specific lines | `sed -n '40,90p' file` |
-| File by name | `find ROOT -iname '*name*'` |
-| Definition | `grep -rnE "(function\|def\|class) name" ROOT` |
-| Who imports X | `grep -rn "from .*X\|require(.*X" ROOT \| head -20` |
+Use the cheapest reliable workflow:
+
+`rg → Targeted Inspection → Dependency Tracing → AST/LSP (only if necessary)`
+
+The goal is not to use every available tool. It is to obtain the smallest reliable code context necessary to solve the problem.
